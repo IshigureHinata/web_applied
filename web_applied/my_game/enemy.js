@@ -7,13 +7,19 @@ function createEnemy(x, vx) {
 
 // ② 入れる：敵をまとめて入れる配列（７-６で入れ直すので let）
 let enemies = [];
-enemies.push(createEnemy(200, 80));
-enemies.push(createEnemy(380, -120));
-enemies.push(createEnemy(540, 60));
-const guard = createEnemy(500, 80); // 作る（ほかの敵と同じ）
+
+// 最初の敵を入れ直す（★ main.js の resetGame から呼ばれる）
+function resetEnemies() {
+  enemies = [];
+  enemies.push(createEnemy(200, 80));
+  enemies.push(createEnemy(380, -120));
+  enemies.push(createEnemy(540, 60));
+  // ↑ 授業でくじの敵を足した人は、その行（const special = … から enemies.push(special); まで）もここへ
+  const guard = createEnemy(500, 80); // 作る（ほかの敵と同じ）
 guard.type = "guard";               // 敵の種類を表す値
 guard.startX = 500;                 // 生まれたときの位置
-enemies.push(guard);                // 入れる
+enemies.push(guard);    
+}
 
 
 // ③ 動かす：配列の敵を1体ずつ取り出して、同じ処理をする
@@ -51,7 +57,7 @@ function collideWithEnemies(prevBottom) {
     if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
       enemy.alive = false;            // 倒した（状態を書き換える）
       player.vy = -JUMP_SPEED / 2;    // 踏んだら、少し跳ねる
-   } else if (aabb(player, enemy)) {
+   } else if (aabb(player, enemy) && player.hitTimer <= 0) {
       player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
       player.hitTimer = HIT_TIME;     // しばらく当たらない
    
