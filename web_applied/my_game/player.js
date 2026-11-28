@@ -2,11 +2,11 @@
 
 const GRAVITY = 2000;
 const JUMP_SPEED = 700;
-const MOVE_SPEED = 240;
+const MOVE_SPEED = 200;
 const MAX_JUMPS = 2;          // 地面を離れてから跳べる回数（2段ジャンプ）
 const FALL_GRAVITY_RATE = 2;  // 落ちるときは、重力を何倍にするか
 
-const MAX_HP = 3;             // HP の最大
+const MAX_HP = 5;             // HP の最大
 const HIT_TIME = 1;           // 当たってから、当たらない時間（秒）
 
 
@@ -95,6 +95,17 @@ function updatePlayer(dt) {
     player.vx = -MOVE_SPEED;
   }
   player.x = player.x + player.vx * dt;
+
+// 画面の端を越えないようにする
+  if (player.x < 0) {
+    player.x = 0;
+  }
+  if (player.x + player.w > canvas.width) {
+    player.x = canvas.width - player.w;
+  }
+
+
+
 
     // 向き：動いているときだけ変える（止まったら、最後の向きのまま）
   if (player.vx > 0) {

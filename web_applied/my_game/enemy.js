@@ -81,7 +81,15 @@ function collideWithEnemies(prevBottom) {
     if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
       enemy.alive = false;            // 倒した（状態を書き換える）
       player.vy = -JUMP_SPEED / 2;    // 踏んだら、少し跳ねる
-         score = score + 1;              // 点数を足す（★ main.js の score を書き換える）
+      
+      
+      if (enemy.type === "guard") {
+        score = score + 2;            // 青い敵なら3点
+      } else {
+        score = score + 1;            // 普通の敵なら1点
+      }
+
+
    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
       player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
       player.hitTimer = HIT_TIME;     // しばらく当たらない
