@@ -58,7 +58,7 @@ function update(dt) {
    updateBars(dt);           // ９-５
   collideWithBars();        // ９-５
 
-  
+
    if (player.hp <= 0) {
     gameState = "gameover";
   }
@@ -104,7 +104,9 @@ function draw() {
 
 
   drawPlayer();
+   drawCannon();             // ９-６
   drawHud();
+  
   if (gameState === "pause") {
     drawMessage("PAUSE", "P でつづける");
   }
