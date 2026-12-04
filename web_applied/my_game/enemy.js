@@ -2,8 +2,9 @@
 const MAX_ENEMIES = 6;   // 敵は、同時にこの数まで
 // ① 作る：敵を1体作って返す関数（呼ぶたびに、新しい敵が1体できる）
 function createEnemy(x, vx) {
-  return { x: x, y: floor.y - 32, w: 32, h: 32, vx: vx, alive: true };
+  return { x: x, y: floorYAt(x + 16) - 32, w: 32, h: 32, vx: vx, alive: true };
 }
+
 
 // ② 入れる：敵をまとめて入れる配列（７-６で入れ直すので let）
 let enemies = [];
@@ -22,6 +23,13 @@ guard.startX = 500;                 // 生まれたときの位置
 enemies.push(guard);    
  spawnTimer = 0;
   nextSpawn = 2;
+
+  const wave = createEnemy(100, 120);   // 敵を作る（x=100, 横の速さ=120）
+  wave.type = "wave";                   // 種類を "wave" にする
+  wave.baseY = 200;                     // 最初の高さ（基準の y）
+  wave.angle = 0;                       // 角度（最初は 0）
+  enemies.push(wave);                   // 配列に入れる
+
 }
 
 // 敵を時間で出す（タイマーの形・くり返す）
@@ -56,25 +64,38 @@ function updateEnemies(dt) {
         enemy.x = enemy.startX - 80;
         enemy.vx = -enemy.vx;
       }
-
       if (enemy.x + enemy.w > enemy.startX + 80) {
         enemy.x = enemy.startX + 80 - enemy.w;
         enemy.vx = -enemy.vx;
       }
-    } else {
-      // 端を越えたら、位置を戻して、向きを反対に
+      enemy.y = floorYAt(enemy.x + enemy.w / 2) - enemy.h;
+
+    } else if (enemy.type === "wave") {
       if (enemy.x < 0) {
         enemy.x = 0;
         enemy.vx = -enemy.vx;
       }
-
       if (enemy.x + enemy.w > canvas.width) {
         enemy.x = canvas.width - enemy.w;
         enemy.vx = -enemy.vx;
       }
+      enemy.angle = enemy.angle + 4 * dt;
+      enemy.y = enemy.baseY + Math.sin(enemy.angle) * 40;
+
+    } else {
+      if (enemy.x < 0) {
+        enemy.x = 0;
+        enemy.vx = -enemy.vx;
+      }
+      if (enemy.x + enemy.w > canvas.width) {
+        enemy.x = canvas.width - enemy.w;
+        enemy.vx = -enemy.vx;
+      }
+      enemy.y = floorYAt(enemy.x + enemy.w / 2) - enemy.h;
     }
   }
 }
+
 // プレイヤーとぶつかったとき：上から落ちてきたときだけ、敵を倒す
 function collideWithEnemies(prevBottom) {
   for (const enemy of enemies) {
@@ -108,6 +129,9 @@ function drawEnemies() {
 
     if (enemy.type === "guard") {
       ctx.fillStyle = "#6699ff";
+
+    } else if (enemy.type === "wave") {
+      ctx.fillStyle = "#c77dff";
     } else {
       ctx.fillStyle = "#ff6b6b";
     }

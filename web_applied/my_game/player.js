@@ -59,8 +59,9 @@ document.addEventListener("keyup", (e) => {
 
 // 床とぶつかったら、位置を戻して、速さを決める
 function collideWithFloor() {
-  if (player.y + player.h > floor.y) {
-    player.y = floor.y - player.h;
+  const fy = floorYAt(player.x + player.w / 2);   // 足もとの真ん中の床の高さ
+  if (player.y + player.h > fy) {
+    player.y = fy - player.h;
     player.vy = 0;
     player.isGrounded = true;
     player.jumpsLeft = MAX_JUMPS;
