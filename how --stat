@@ -1,0 +1,98 @@
+[33mcommit 25a4b11487556557f450e89a6fad9889a8374e93[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: 石榑陽詩 <nk260021@nks.iput.ac.jp>
+Date:   Fri Dec 4 15:51:40 2026 +0900
+
+    波打ちながら横に進む敵を追加
+
+[1mdiff --git a/web_applied/my_game/enemy.js b/web_applied/my_game/enemy.js[m
+[1mindex 0f5d19f..e3c0856 100644[m
+[1m--- a/web_applied/my_game/enemy.js[m
+[1m+++ b/web_applied/my_game/enemy.js[m
+[36m@@ -5 +5 @@[m [mfunction createEnemy(x, vx) {[m
+[31m-  return { x: x, y: floor.y - 32, w: 32, h: 32, vx: vx, alive: true };[m
+[32m+[m[32m  return { x: x, y: floorYAt(x + 16) - 32, w: 32, h: 32, vx: vx, alive: true };[m
+[36m@@ -7,0 +8 @@[m [mfunction createEnemy(x, vx) {[m
+[32m+[m
+[36m@@ -24,0 +26,7 @@[m [menemies.push(guard);[m
+[32m+[m
+[32m+[m[32m  const wave = createEnemy(100, 120);   // 敵を作る（x=100, 横の速さ=120）[m
+[32m+[m[32m  wave.type = "wave";                   // 種類を "wave" にする[m
+[32m+[m[32m  wave.baseY = 200;                     // 最初の高さ（基準の y）[m
+[32m+[m[32m  wave.angle = 0;                       // 角度（最初は 0）[m
+[32m+[m[32m  enemies.push(wave);                   // 配列に入れる[m
+[32m+[m
+[36m@@ -59 +66,0 @@[m [mfunction updateEnemies(dt) {[m
+[31m-[m
+[36m@@ -64,2 +71,3 @@[m [mfunction updateEnemies(dt) {[m
+[31m-    } else {[m
+[31m-      // 端を越えたら、位置を戻して、向きを反対に[m
+[32m+[m[32m      enemy.y = floorYAt(enemy.x + enemy.w / 2) - enemy.h;[m
+[32m+[m
+[32m+[m[32m    } else if (enemy.type === "wave") {[m
+[36m@@ -69,0 +78,6 @@[m [mfunction updateEnemies(dt) {[m
+[32m+[m[32m      if (enemy.x + enemy.w > canvas.width) {[m
+[32m+[m[32m        enemy.x = canvas.width - enemy.w;[m
+[32m+[m[32m        enemy.vx = -enemy.vx;[m
+[32m+[m[32m      }[m
+[32m+[m[32m      enemy.angle = enemy.angle + 4 * dt;[m
+[32m+[m[32m      enemy.y = enemy.baseY + Math.sin(enemy.angle) * 40;[m
+[36m@@ -70,0 +85,5 @@[m [mfunction updateEnemies(dt) {[m
+[32m+[m[32m    } else {[m
+[32m+[m[32m      if (enemy.x < 0) {[m
+[32m+[m[32m        enemy.x = 0;[m
+[32m+[m[32m        enemy.vx = -enemy.vx;[m
+[32m+[m[32m      }[m
+[36m@@ -74,0 +94 @@[m [mfunction updateEnemies(dt) {[m
+[32m+[m[32m      enemy.y = floorYAt(enemy.x + enemy.w / 2) - enemy.h;[m
+[36m@@ -77,0 +98 @@[m [mfunction updateEnemies(dt) {[m
+[32m+[m
+[36m@@ -110,0 +132,3 @@[m [mfunction drawEnemies() {[m
+[32m+[m
+[32m+[m[32m    } else if (enemy.type === "wave") {[m
+[32m+[m[32m      ctx.fillStyle = "#c77dff";[m
+[1mdiff --git a/web_applied/my_game/player.js b/web_applied/my_game/player.js[m
+[1mindex 132ed03..6969195 100644[m
+[1m--- a/web_applied/my_game/player.js[m
+[1m+++ b/web_applied/my_game/player.js[m
+[36m@@ -62,2 +62,3 @@[m [mfunction collideWithFloor() {[m
+[31m-  if (player.y + player.h > floor.y) {[m
+[31m-    player.y = floor.y - player.h;[m
+[32m+[m[32m  const fy = floorYAt(player.x + player.w / 2);   // 足もとの真ん中の床の高さ[m
+[32m+[m[32m  if (player.y + player.h > fy) {[m
+[32m+[m[32m    player.y = fy - player.h;[m
+[1mdiff --git a/web_applied/my_game/stage.js b/web_applied/my_game/stage.js[m
+[1mindex 7649ad2..8392444 100644[m
+[1m--- a/web_applied/my_game/stage.js[m
+[1m+++ b/web_applied/my_game/stage.js[m
+[36m@@ -7,0 +8,20 @@[m [mconst floor = { x: 0, y: 320, w: 640, h: 40 };[m
+[32m+[m
+[32m+[m[32m// 坂：x が SLOPE_START から SLOPE_END までのあいだで、床が floor.y から SLOPE_TOP まで上がる[m
+[32m+[m[32mconst SLOPE_START = 300;[m
+[32m+[m[32mconst SLOPE_END = 460;[m
+[32m+[m[32mconst SLOPE_TOP = 240;[m
+[32m+[m[41m [m
+[32m+[m[32m// x の所の床の高さを返す[m
+[32m+[m[32mfunction floorYAt(x) {[m
+[32m+[m[32m  if (x < SLOPE_START) {[m
+[32m+[m[32m    return floor.y;[m
+[32m+[m[32m  }[m
+[32m+[m[32m  if (x > SLOPE_END) {[m
+[32m+[m[32m    return SLOPE_TOP;[m
+[32m+[m[32m  }[m
+[32m+[m[32m  return floor.y + (x - SLOPE_START) / (SLOPE_END - SLOPE_START) * (SLOPE_TOP - floor.y);[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m
+[32m+[m
+[32m+[m
+[36m@@ -11 +31,9 @@[m [mfunction drawStage() {[m
+[31m-  ctx.fillRect(floor.x, floor.y, floor.w, floor.h);[m
+[32m+[m[32m  ctx.beginPath();[m
+[32m+[m[32m  ctx.moveTo(0, canvas.height);[m
+[32m+[m[32m  ctx.lineTo(0, floor.y);[m
+[32m+[m[32m  ctx.lineTo(SLOPE_START, floor.y);[m
+[32m+[m[32m  ctx.lineTo(SLOPE_END, SLOPE_TOP);[m
+[32m+[m[32m  ctx.lineTo(canvas.width, SLOPE_TOP);[m
+[32m+[m[32m  ctx.lineTo(canvas.width, canvas.height);[m
+[32m+[m[32m  ctx.closePath();[m
+[32m+[m[32m  ctx.fill();[m
