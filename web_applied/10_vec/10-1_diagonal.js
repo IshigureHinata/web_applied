@@ -18,9 +18,6 @@ function update(dt) {
   if (keys["ArrowUp"])    { dy = dy - 1; }
 
 
-
-
-
    // 向き（dx, dy）の長さ len を出す（Math.hypot）
   const len = Math.hypot(dx, dy);
 
@@ -31,11 +28,6 @@ function update(dt) {
     // dy を len で割る
     dy = dy / len;
   }
-
-
-
-
-
 
 
   // 向き × 速さ ＝ 速さのベクトル
