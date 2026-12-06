@@ -9,6 +9,7 @@ function resetGame() {
   resetEnemies();
     resetBars();               // ９-５
       resetBullets();            // １０-５
+      resetChasers();            // １０-６
     score = 0;
     
 }
@@ -60,6 +61,8 @@ function update(dt) {
   collideWithBars();        // ９-５
   updateBullets(dt);        // １０-５
     collideBullets();         // １０-５
+     updateChasers(dt);        // １０-６
+       collideWithChasers();     // １０-６
 
    if (player.hp <= 0) {
     gameState = "gameover";
@@ -108,6 +111,7 @@ function draw() {
   drawPlayer();
    drawCannon();             // ９-６
      drawBullets();            // １０-５
+     drawChasers();            // １０-６
   drawHud();
   
   if (gameState === "pause") {
