@@ -10,7 +10,7 @@ const MAX_HP = 5;             // HP の最大
 const HIT_TIME = 1;           // 当たってから、当たらない時間（秒）
 
 
-const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", frameIndex: 0, frameTimer: 0, facing: 1, hp: MAX_HP, hitTimer: 0, aim: 0 };
+const player = { x: 80, y: 20, w: 32, h: 32, vx: 0, vy: 0, isGrounded: false, jumpsLeft: MAX_JUMPS, state: "idle", frameIndex: 0, frameTimer: 0, facing: 1, hp: MAX_HP, hitTimer: 0, aim: 0, squishTimer: 0 };
 
 
 // 最初の値に戻す（★ main.js の resetGame から呼ばれる）
@@ -22,6 +22,7 @@ function resetPlayer() {
   player.jumpsLeft = MAX_JUMPS;
   player.hp = MAX_HP;
   player.hitTimer = 0;
+   player.squishTimer = 0;   // ★追加
 }
 
 
@@ -61,6 +62,9 @@ document.addEventListener("keyup", (e) => {
 function collideWithFloor() {
   const fy = floorYAt(player.x + player.w / 2);   // 足もとの真ん中の床の高さ
   if (player.y + player.h > fy) {
+    if (!player.isGrounded) {
+      player.squishTimer = 0.15;   // ★追加：着地した瞬間に伸び縮み開始
+    }
     player.y = fy - player.h;
     player.vy = 0;
     player.isGrounded = true;
@@ -69,6 +73,7 @@ function collideWithFloor() {
     player.isGrounded = false;
   }
 }
+
 
 // 状態を決める関数（状態を決めるのは、この関数だけ）
 function decideState() {
@@ -147,6 +152,11 @@ function updatePlayer(dt) {
     player.hitTimer = player.hitTimer - dt;
   }
 
+  if (player.squishTimer > 0) {
+    player.squishTimer = player.squishTimer - dt;   // ★追加：伸び縮みタイマーを減らす
+  }
+
+
     // 照準の向き：プレイヤーの中心から見たマウスの角度（９-６）
   const pcx = player.x + player.w / 2;
   const pcy = player.y + player.h / 2;
@@ -157,26 +167,29 @@ function updatePlayer(dt) {
 
 // プレイヤーを描く（★ main.js の draw から呼ばれる）
 function drawPlayer() {
-
-
-   if (player.hitTimer > 0) {
+  if (player.hitTimer > 0) {
     ctx.globalAlpha = 0.4;   // 当たらない時間は、半透明で描く
   }
 
- // 画像から1コマを切り出して描く（今は「走る」の段だけ）
-  const sx = player.frameIndex * FRAME_SIZE;   // 切り出す左上の x：何コマ目か
+  // ★追加：伸び縮み中なら横を1.3倍、縦を0.7倍にする
+  const scaleX = player.squishTimer > 0 ? 1.3 : 1;
+  const scaleY = player.squishTimer > 0 ? 0.7 : 1;
+
+  const sx = player.frameIndex * FRAME_SIZE;
   const sy = ANIMS[player.state].row * FRAME_SIZE;
-  ctx.save();                                                       // 道具の今の状態を覚えておく
-  ctx.translate(player.x + player.w / 2, player.y + player.h / 2);  // 原点をキャラの中心へ移す
-  ctx.scale(player.facing, 1);                                      // 左向き（-1）なら、左右を反対にする
-  ctx.drawImage(playerImg, sx, sy, FRAME_SIZE, FRAME_SIZE, -player.w / 2, -player.h / 2, player.w, player.h);
-  ctx.restore();                                                    // 道具の状態を元に戻す
-  ctx.globalAlpha = 1;       // 半透明を元に戻す
+  ctx.save();
+  ctx.translate(player.x + player.w / 2, player.y + player.h);  // ★変更：足元の真ん中を基準にする
+  ctx.scale(player.facing * scaleX, scaleY);                     // ★変更：向きと伸び縮みをかける
+  ctx.drawImage(playerImg, sx, sy, FRAME_SIZE, FRAME_SIZE, -player.w / 2, -player.h, player.w, player.h);
+  ctx.restore();
+  ctx.globalAlpha = 1;
   ctx.fillStyle = "#e8eeff";
   ctx.font = "14px monospace";
-    ctx.fillText("vy = " + player.vy.toFixed(0) + "   jumpsLeft = " + player.jumpsLeft + "   state = " + player.state + "   frameIndex = " + player.frameIndex+ "   hp = " + player.hp, 10, 20);
-     ctx.fillText("aim = " + Math.round(player.aim * 180 / Math.PI), 10, 80);   // 照準の向き（度）（９-６）
+  ctx.fillText("vy = " + player.vy.toFixed(0) + "   jumpsLeft = " + player.jumpsLeft + "   state = " + player.state + "   frameIndex = " + player.frameIndex+ "   hp = " + player.hp, 10, 20);
+  ctx.fillText("aim = " + Math.round(player.aim * 180 / Math.PI), 10, 80);
 }
+
+
 
 // 砲身を描く：照準の向きに回して描く（９-６）（★ main.js の draw から呼ばれる）
 function drawCannon() {

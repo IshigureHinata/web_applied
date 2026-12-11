@@ -61,8 +61,8 @@ function update(dt) {
   collideWithBars();        // ９-５
   updateBullets(dt);        // １０-５
     collideBullets();         // １０-５
+     updateExplosions(dt);     // ★追加：爆発のコマを進める
      updateChasers(dt);        // １０-６
-       collideWithChasers();     // １０-６
 
    if (player.hp <= 0) {
     gameState = "gameover";
@@ -111,6 +111,7 @@ function draw() {
   drawPlayer();
    drawCannon();             // ９-６
      drawBullets();            // １０-５
+      drawExplosions();         // ★追加：爆発を描く
      drawChasers();            // １０-６
   drawHud();
   
