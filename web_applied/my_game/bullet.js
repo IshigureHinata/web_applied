@@ -29,7 +29,7 @@ let shootTimer = 0;   // 次に撃てるまでの残り時間（タイマーの�
 function resetBullets() {
   bullets = [];
   shootTimer = 0;
-   explosions = [];   // 追加：爆発もリセット
+  explosions = [];   // 追加：爆発もリセット
 }
 
 // 撃つ：砲身の先から、照準の向きに1発
@@ -61,10 +61,9 @@ function updateBullets(dt) {
     b.x = b.x + b.vx * dt;
     b.y = b.y + b.vy * dt;
 
-
-   // ★追加：まだ跳ね返っていなければ、壁で1回だけ跳ね返る
+    // ★追加：まだ跳ね返っていなければ、ステージの壁で1回だけ跳ね返る
     if (!b.bounced) {
-      if (b.x < 0 || b.x + b.w > canvas.width) {
+      if (b.x < 0 || b.x + b.w > STAGE_W) {
         b.vx = -b.vx;
         b.bounced = true;
       } else if (b.y < 0 || b.y + b.h > canvas.height) {
@@ -73,16 +72,12 @@ function updateBullets(dt) {
       }
     }
 
-
-
-
-    if (b.x < -20 || b.x > canvas.width + 20 || b.y < -20 || b.y > canvas.height + 20) {
-      b.alive = false;   // 画面の外
+    if (b.x < camera.x - 20 || b.x > camera.x + canvas.width + 20 || b.y < -20 || b.y > canvas.height + 20) {
+      b.alive = false;   // 画面の外（横はカメラから見る）（１１-５）
     }
   }
   bullets = bullets.filter((b) => b.alive);
 }
-
 
 // 弾が敵に当たったら、両方を消して点数
 function collideBullets() {
@@ -90,23 +85,15 @@ function collideBullets() {
     for (const enemy of enemies) {
       if (b.alive && enemy.alive && aabb(b, enemy)) {
         b.alive = false;
-          enemy.alive = false;     // ★ enemy.js の敵を書き換える
+        enemy.alive = false;     // ★ enemy.js の敵を書き換える
         score = score + 1;       // ★ main.js の値を書き換える
-      
-      
-      
         spawnExplosion(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2); // ★追加：爆発を出す
         player.squishTimer = 0.15;                                    // ★追加：プレイヤーを伸び縮みさせる
-
-
       }
     }
   }
   enemies = enemies.filter((enemy) => enemy.alive);   // ★ enemy.js の配列を書き換える（消えた弾は、次の updateBullets で外れる）
 }
-
-
-
 
 // ④ 描く
 function drawBullets() {
@@ -117,10 +104,6 @@ function drawBullets() {
   ctx.fillStyle = "#e8eeff";
   ctx.fillText("弾 = " + bullets.length, 10, 60);
 }
-
-
-
-
 
 // ★追加：爆発（画像）（1コマ 64×64、横に8コマ）
 const explosionImg = new Image();

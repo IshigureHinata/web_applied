@@ -1,17 +1,16 @@
 // 全体の流れ：毎回「動かす → 描く」をくり返す
 
-let gameState = "title";   // ゲーム全体の状態："title"・"play"・"pause"（このあと "gameover" も足す）
+let gameState = "title";   // "title"・"play"・"pause"・"gameover"（８-２）・"clear"（１１-６）
 let score = 0;  
 
 // ゲームを最初の値に戻す（後から足す値も、ここに足す）
 function resetGame() {
   resetPlayer();
   resetEnemies();
-    resetBars();               // ９-５
-      resetBullets();            // １０-５
-      resetChasers();            // １０-６
-    score = 0;
-    
+  resetBars();               // ９-５
+  resetBullets();            // １０-５
+  resetChasers();            // １０-６
+  score = 0;
 }
  
 // 始める：最初の値に戻してから、プレイ中にする
@@ -22,10 +21,8 @@ function startGame() {
  
 // ゲーム全体のキーボードイベント処理
 document.addEventListener("keydown", (e) => {
- if (e.code === "Enter" && (gameState === "title" || gameState === "gameover")) {
-   
- 
-     startGame();
+  if (e.code === "Enter" && (gameState === "title" || gameState === "gameover" || gameState === "clear")) {
+    startGame();
   }
   if (e.code === "KeyP") {
     if (gameState === "play") {
@@ -35,37 +32,46 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
-// タイトルとゲームオーバーでは、クリックでも始められる
+
+// タイトルとゲームオーバーとクリアでは、クリックでも始められる
 canvas.addEventListener("pointerdown", () => {
-  if (gameState === "title" || gameState === "gameover") {
+  if (gameState === "title" || gameState === "gameover" || gameState === "clear") {
     startGame();
   }
 });
 
 // 役割ごとの「動かす」関数を呼ぶ
 function update(dt) {
-
   if (gameState !== "play") {
     return;                 // プレイ中でなければ、動かさない
   }
 
   const prevBottom = player.y + player.h;   // 動かす前（前の回）の、プレイヤーの下の辺
   updatePlayer(dt);
-   spawnEnemies(dt);
+  updateCamera();           // １１-５
+  spawnEnemies(dt);
   updateEnemies(dt);
- 
-  
   collideWithEnemies(prevBottom);
 
-   updateBars(dt);           // ９-５
+  updateBars(dt);           // ９-５
   collideWithBars();        // ９-５
   updateBullets(dt);        // １０-５
-    collideBullets();         // １０-５
-     updateExplosions(dt);     // ★追加：爆発のコマを進める
-     updateChasers(dt);        // １０-６
+  collideBullets();         // １０-５
+  updateExplosions(dt);     // ★追加：爆発のコマを進める
+  updateChasers(dt);        // １０-６
+  collideWithChasers();     // ★追加：追いかける敵と当たったか調べる
 
-   if (player.hp <= 0) {
+  if (player.hp <= 0) {
     gameState = "gameover";
+  }
+
+  // ゴールの場所 goal を、goalOf() で出す（１１-６）
+  const goal = goalOf();
+
+  // もし goal があって、プレイヤーと goal が重なっていれば（aabb）
+  if (goal && aabb(player, goal)) {
+    // gameState を "clear" にする
+    gameState = "clear";
   }
 }
 
@@ -81,7 +87,6 @@ function drawMessage(text, sub) {
   ctx.font = "14px monospace";
 }
  
-
 // 点数と HP（HUD）
 function drawHud() {
   ctx.fillStyle = "#e8eeff";
@@ -92,39 +97,43 @@ function drawHud() {
   ctx.fillRect(500, 30, 120 * player.hp / MAX_HP, 12);   // HP の分だけ塗る
 }
 
-
-
-
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  ctx.save();                    // ここから下は、ステージの位置で描く（１１-５）
+  ctx.translate(-camera.x, 0);
   drawStage();
-  if (gameState === "title") {
-    drawMessage("とりとぴょんぴょん", "Enter かクリックで始める");
-    drawAim();
-    return;                 // タイトルでは、敵とプレイヤーは描かない
+  if (gameState !== "title") {
+    drawEnemies();
+    drawBars();               // ９-５
+    drawChasers();            // １０-６
+    drawPlayer();
+    drawCannon();             // ９-６
+    drawBullets();            // １０-５
+    drawExplosions();         // ★追加：爆発を描く
   }
-  drawEnemies();
-
-  drawBars();               // ９-５
-
-
-  drawPlayer();
-   drawCannon();             // ９-６
-     drawBullets();            // １０-５
-      drawExplosions();         // ★追加：爆発を描く
-     drawChasers();            // １０-６
+  ctx.restore();                 // ここから下は、画面の位置で描く（１１-５）
+ 
+  if (gameState === "title") {
+    drawMessage("my game", "Enter かクリックで始める");
+    drawAim();
+    return;
+  }
   drawHud();
   
   if (gameState === "pause") {
     drawMessage("PAUSE", "P でつづける");
   }
 
-
-   if (gameState === "gameover") {
+  if (gameState === "gameover") {
     drawMessage("GAME OVER", "SCORE " + score + "　Enter かクリックでもう一度");
-    
   }
-   drawAim();                // いちばん最後
+
+  if (gameState === "clear") {
+    drawMessage("STAGE CLEAR", "SCORE " + score + "　Enter かクリックでもう一度");   // １１-６
+  }
+
+  drawAim();                // いちばん最後
 }
 
 let last = performance.now();

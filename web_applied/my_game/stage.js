@@ -1,40 +1,79 @@
-// ステージ：画面（canvas）と床
-
 const canvas = document.getElementById("stage");
 const ctx = canvas.getContext("2d");
+// 持つもの：TILE・map・STAGE_W・floor・camera・blocksOf・goalOf
+// 毎回どう変えるか：updateCamera
+// どう描くか：drawStage
 
-const floor = { x: 0, y: 320, w: 640, h: 40 };
+// ステージ：マップ（データ）と、それを読む決まり（１１-５）
+const TILE = 40;   // タイル1枚の大きさ（px）
 
+// "#" はブロック、"G" はゴール（１１-６）、"." はなにもない。横 40 列 × 縦 9 行
+// 列の目盛り（上の行が10の位、下の行が1の位）
+//          0         1         2         3
+//          0123456789012345678901234567890123456789
+const map = [
+  "........................................",
+  "........................................",
+  "................####....................",
+  ".............###........................",
+  "..........###..........####.............",
+  ".......###....................##........",
+  "..............................##........",
+  "....##........................##......G.",
+  "########################################",
+];
 
-// 坂：x が SLOPE_START から SLOPE_END までのあいだで、床が floor.y から SLOPE_TOP まで上がる
-const SLOPE_START = 300;
-const SLOPE_END = 460;
-const SLOPE_TOP = 240;
- 
-// x の所の床の高さを返す
-function floorYAt(x) {
-  if (x < SLOPE_START) {
-    return floor.y;
+const STAGE_W = map[0].length * TILE;   // ステージの横の長さ（px）
+const floor = { y: 320 };               // 地面の高さ（敵が歩く高さ）
+
+const camera = { x: 0 };                // 画面の左の端が、ステージのどこか
+
+// ブロックの場所を、四角の配列にして返す（１１-２と同じ）
+function blocksOf() {
+  const blocks = [];
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      if (map[row][col] === "#") {
+        blocks.push({ x: col * TILE, y: row * TILE, w: TILE, h: TILE });
+      }
+    }
   }
-  if (x > SLOPE_END) {
-    return SLOPE_TOP;
-  }
-  return floor.y + (x - SLOPE_START) / (SLOPE_END - SLOPE_START) * (SLOPE_TOP - floor.y);
+  return blocks;
 }
 
+// ゴールの場所を、四角にして返す（１１-６）
+function goalOf() {
+  for (let row = 0; row < map.length; row++) {
+    for (let col = 0; col < map[row].length; col++) {
+      if (map[row][col] === "G") {
+        return { x: col * TILE, y: row * TILE, w: TILE, h: TILE };
+      }
+    }
+  }
+  return null;   // ゴールがないマップ
+}
 
+// カメラ：プレイヤーを追い、ステージの端で止める（１１-３と同じ）（★ main.js の update から呼ばれる）
+function updateCamera() {
+  camera.x = player.x + player.w / 2 - canvas.width / 2;
+  if (camera.x < 0) {
+    camera.x = 0;
+  }
+  if (camera.x > STAGE_W - canvas.width) {
+    camera.x = STAGE_W - canvas.width;
+  }
+}
 
-
-// 床を描く（★ main.js の draw から呼ばれる）
+// ステージを描く（★ main.js の draw から呼ばれる）
 function drawStage() {
   ctx.fillStyle = "#203060";
-  ctx.beginPath();
-  ctx.moveTo(0, canvas.height);
-  ctx.lineTo(0, floor.y);
-  ctx.lineTo(SLOPE_START, floor.y);
-  ctx.lineTo(SLOPE_END, SLOPE_TOP);
-  ctx.lineTo(canvas.width, SLOPE_TOP);
-  ctx.lineTo(canvas.width, canvas.height);
-  ctx.closePath();
-  ctx.fill();
+  for (const b of blocksOf()) {
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+  }
+  const goal = goalOf();             // １１-６
+  if (goal) {
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(goal.x + 16, goal.y, 8, goal.h);   // 旗の棒
+    ctx.fillRect(goal.x + 24, goal.y, 14, 10);      // 旗
+  }
 }

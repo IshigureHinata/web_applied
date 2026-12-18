@@ -22,10 +22,8 @@ function resetPlayer() {
   player.jumpsLeft = MAX_JUMPS;
   player.hp = MAX_HP;
   player.hitTimer = 0;
-   player.squishTimer = 0;   // ★追加
+  player.squishTimer = 0;   // ★追加
 }
-
-
 
 
 // コマを並べた画像（1コマ 32×32）
@@ -58,19 +56,34 @@ document.addEventListener("keyup", (e) => {
   keys[e.code] = false;
 });
 
-// 床とぶつかったら、位置を戻して、速さを決める
-function collideWithFloor() {
-  const fy = floorYAt(player.x + player.w / 2);   // 足もとの真ん中の床の高さ
-  if (player.y + player.h > fy) {
-    if (!player.isGrounded) {
-      player.squishTimer = 0.15;   // ★追加：着地した瞬間に伸び縮み開始
+// 横に動いてブロックと重なったら、横だけ戻す（１１-５・１１-２と同じ）
+function collideX() {
+  for (const b of blocksOf()) {
+    if (aabb(player, b)) {
+      if (player.vx > 0) {
+        player.x = b.x - player.w;     // 右へ動いていた：ブロックの左に戻す
+      } else if (player.vx < 0) {
+        player.x = b.x + b.w;          // 左へ動いていた：ブロックの右に戻す
+      }
     }
-    player.y = fy - player.h;
-    player.vy = 0;
-    player.isGrounded = true;
-    player.jumpsLeft = MAX_JUMPS;
-  } else {
-    player.isGrounded = false;
+  }
+}
+ 
+// 縦に動いてブロックと重なったら、縦だけ戻して、速さを決める（１１-５・１１-２と同じ）
+function collideY() {
+  player.isGrounded = false;
+  for (const b of blocksOf()) {
+    if (aabb(player, b)) {
+      if (player.vy > 0) {
+        player.y = b.y - player.h;     // 落ちていた：ブロックの上に乗せる
+        player.vy = 0;
+        player.isGrounded = true;
+        player.jumpsLeft = MAX_JUMPS;  // 2段ジャンプの回数を戻す（６-６）
+      } else if (player.vy < 0) {
+        player.y = b.y + b.h;          // 上がっていた：ブロックの下に戻す
+        player.vy = 0;
+      }
+    }
   }
 }
 
@@ -101,38 +114,30 @@ function updatePlayer(dt) {
     player.vx = -MOVE_SPEED;
   }
   player.x = player.x + player.vx * dt;
+  collideX();                         // １１-５
 
-// 画面の端を越えないようにする
+  // 画面の端を越えないようにする
   if (player.x < 0) {
     player.x = 0;
   }
-  if (player.x + player.w > canvas.width) {
-    player.x = canvas.width - player.w;
+  if (player.x + player.w > STAGE_W) {
+    player.x = STAGE_W - player.w;
   }
 
-
-
-
-    // 向き：動いているときだけ変える（止まったら、最後の向きのまま）
+  // 向き：動いているときだけ変える（止まったら、最後の向きのまま）
   if (player.vx > 0) {
     player.facing = 1;    // 右
   }
   if (player.vx < 0) {
     player.facing = -1;   // 左
-
-
-
-
-
-    
   }
-
 
   const g = player.vy > 0 ? GRAVITY * FALL_GRAVITY_RATE : GRAVITY;
   player.vy = player.vy + g * dt;
   player.y = player.y + player.vy * dt;
-  collideWithFloor();
-// 動かし終わったら、今の状態を決める。状態が変わったら、コマを最初に戻す
+  collideY();                         // １１-５
+
+  // 動かし終わったら、今の状態を決める。状態が変わったら、コマを最初に戻す
   const newState = decideState();
   if (newState !== player.state) {
     player.state = newState;
@@ -147,7 +152,7 @@ function updatePlayer(dt) {
     player.frameTimer = 0;
   }
 
-   // 当たらない時間（タイマーの形・続ける）：残っている間は、dt だけ減らす
+  // 当たらない時間（タイマーの形・続ける）：残っている間は、dt だけ減らす
   if (player.hitTimer > 0) {
     player.hitTimer = player.hitTimer - dt;
   }
@@ -156,13 +161,11 @@ function updatePlayer(dt) {
     player.squishTimer = player.squishTimer - dt;   // ★追加：伸び縮みタイマーを減らす
   }
 
-
-    // 照準の向き：プレイヤーの中心から見たマウスの角度（９-６）
+  // 照準の向き：プレイヤーの中心から見たマウスの角度（９-６）（１１-５で camera.x を足す）
   const pcx = player.x + player.w / 2;
   const pcy = player.y + player.h / 2;
-  player.aim = Math.atan2(mouse.y - pcy, mouse.x - pcx);   // y の差が先
+  player.aim = Math.atan2(mouse.y - pcy, (mouse.x + camera.x) - pcx);   // y の差が先
 }
-
 
 
 // プレイヤーを描く（★ main.js の draw から呼ばれる）
@@ -188,7 +191,6 @@ function drawPlayer() {
   ctx.fillText("vy = " + player.vy.toFixed(0) + "   jumpsLeft = " + player.jumpsLeft + "   state = " + player.state + "   frameIndex = " + player.frameIndex+ "   hp = " + player.hp, 10, 20);
   ctx.fillText("aim = " + Math.round(player.aim * 180 / Math.PI), 10, 80);
 }
-
 
 
 // 砲身を描く：照準の向きに回して描く（９-６）（★ main.js の draw から呼ばれる）
